@@ -1,0 +1,94 @@
+/* ============================================================================
+   CodeTrace Custom Styles & Smooth Animations (Pure CSS)
+   ============================================================================ */
+
+* {
+    box-sizing: border-box;
+}
+
+/* Custom sleek dark scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #0b0f19;
+}
+::-webkit-scrollbar-thumb {
+    background: #1f2937;
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #374151;
+}
+
+/* Active Java Code Line Glow */
+.code-line {
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+    border-left: 3px solid transparent;
+}
+.code-line:hover {
+    background-color: rgba(59, 130, 246, 0.08);
+}
+.code-line-active {
+    background: linear-gradient(90deg, rgba(59, 130, 246, 0.24) 0%, rgba(59, 130, 246, 0.06) 100%);
+    border-left: 3px solid #3b82f6;
+    box-shadow: inset 0 0 14px rgba(59, 130, 246, 0.14);
+}
+
+/* Java Syntax Highlighting Colors */
+.tok-kw { color: #c084fc; font-weight: 500; }   /* purple keywords */
+.tok-type { color: #38bdf8; }                   /* sky types */
+.tok-num { color: #fbbf24; }                    /* amber numbers */
+.tok-comment { color: #64748b; font-style: italic; }
+
+/* Array Cell Animations */
+.array-cell {
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 0.25s ease,
+                border-color 0.25s ease,
+                opacity 0.25s ease,
+                box-shadow 0.25s ease;
+}
+.array-cell-active {
+    transform: translateY(-4px) scale(1.04);
+    box-shadow: 0 8px 20px -4px rgba(59, 130, 246, 0.35);
+}
+.array-cell-found {
+    transform: translateY(-4px) scale(1.06);
+    box-shadow: 0 8px 22px -4px rgba(16, 185, 129, 0.4);
+}
+.array-cell-eliminated {
+    opacity: 0.45;
+}
+
+/* Variable Card Update Pulse */
+@keyframes varPulse {
+    0%   { transform: scale(1);    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.65); }
+    50%  { transform: scale(1.06); box-shadow: 0 0 0 8px rgba(59, 130, 246, 0); }
+    100% { transform: scale(1);    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+}
+.var-changed {
+    animation: varPulse 0.55s ease;
+    border-color: #3b82f6 !important;
+    background-color: rgba(59, 130, 246, 0.15) !important;
+}
+
+/* Popping Digit Animation for Reverse Integer */
+@keyframes digitPop {
+    0%   { transform: translateY(-10px) scale(0.85); opacity: 0.3; }
+    60%  { transform: translateY(2px) scale(1.08); opacity: 1; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.digit-pop {
+    animation: digitPop 0.35s ease forwards;
+}
+
+/* Pointer Badge Bounce */
+@keyframes pointerDrop {
+    0%   { transform: translateY(-5px); opacity: 0.5; }
+    100% { transform: translateY(0); opacity: 1; }
+}
+.pointer-badge {
+    animation: pointerDrop 0.22s ease forwards;
+}

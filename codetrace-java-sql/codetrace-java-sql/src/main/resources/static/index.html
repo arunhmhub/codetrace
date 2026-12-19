@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CodeTrace — Java DSA Visual Step Engine</title>
+
+    <!-- Fonts: Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- Tailwind CSS CDN (No Node/NPM build needed!) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace']
+                    },
+                    colors: {
+                        canvas: '#0b0f19',
+                        surface: '#111827',
+                        panel: '#151d2e'
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Separate Custom Stylesheet -->
+    <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="bg-canvas text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-blue-500/30">
+
+    <!-- ==================== TOP NAVIGATION BAR ==================== -->
+    <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-canvas/90 backdrop-blur-md">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+
+            <!-- Brand + Problem Selector -->
+            <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                        </svg>
+                    </div>
+                    <div class="hidden sm:block leading-tight">
+                        <div class="font-bold text-base tracking-tight text-white">CodeTrace</div>
+                        <div class="text-[11px] text-slate-400 font-mono">Java + SQL Visualizer</div>
+                    </div>
+                </div>
+
+                <div class="h-6 w-px bg-slate-800 hidden sm:block"></div>
+
+                <!-- Problem Dropdown -->
+                <div class="relative">
+                    <select id="problemSelect"
+                        aria-label="Select DSA Problem"
+                        class="bg-surface border border-slate-700/80 hover:border-blue-500/60 text-slate-100 text-sm font-medium rounded-lg pl-3 pr-9 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500/50 cursor-pointer transition">
+                        <option value="count-primes">1. Count Primes (Sieve)</option>
+                        <option value="reverse-integer">2. Reverse Integer</option>
+                        <option value="binary-search">3. Binary Search</option>
+                        <option value="two-sum">4. Two Sum (HashMap / Brute)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Right Controls: Mode Toggle + SQL History + Server Status -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Mode Switcher -->
+                <div class="inline-flex rounded-lg bg-surface border border-slate-800 p-1 text-xs font-medium">
+                    <button id="btnModeVisualizer" type="button"
+                        class="px-3 py-1.5 rounded-md bg-blue-600 text-white shadow transition">
+                        Visualizer
+                    </button>
+                    <button id="btnModeAnalogy" type="button"
+                        class="px-3 py-1.5 rounded-md text-slate-400 hover:text-white transition">
+                        Simple Analogy
+                    </button>
+                </div>
+
+                <!-- SQL History Drawer Button -->
+                <button id="btnToggleHistory" type="button"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-surface border border-slate-700/80 hover:border-emerald-500/60 text-xs font-medium text-slate-200 transition">
+                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2 3.6 3 8 3s8-1 8-3V7M4 7c0 2 3.6 3 8 3s8-1 8-3M4 7c0-2 3.6-3 8-3s8 1 8 3m0 5c0 2-3.6 3-8 3s-8-1-8-3" />
+                    </svg>
+                    <span class="hidden md:inline">SQL History</span>
+                    <span id="historyCountBadge" class="px-1.5 py-0.5 text-[10px] rounded bg-slate-800 text-emerald-400 font-mono">0</span>
+                </button>
+
+                <!-- Java Backend Connection Pill -->
+                <div id="serverStatusPill"
+                    class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium border border-slate-700 bg-surface text-slate-300"
+                    title="Shows whether the Java Spring Boot + SQL backend is connected">
+                    <span id="serverStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="serverStatusText">Connecting...</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-4 pb-28">
+
+        <!-- SIMPLE ANALOGY VIEW (Hidden by default) -->
+        <section id="analogyView" class="hidden max-w-4xl mx-auto py-4 space-y-5">
+            <div class="bg-surface border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <span id="analogyCategory" class="text-xs font-semibold uppercase tracking-wider text-blue-400">Category</span>
+                        <h1 id="analogyTitle" class="text-2xl sm:text-3xl font-bold text-white mt-1">Problem Analogy</h1>
+                    </div>
+                    <span id="analogyDifficulty" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        Beginner
+                    </span>
+                </div>
+
+                <p id="analogyText" class="text-slate-300 leading-relaxed text-base mb-6"></p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                    <div class="bg-canvas border border-slate-800 rounded-xl p-4">
+                        <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Time Complexity</div>
+                        <div id="analogyTime" class="text-xl font-mono font-bold text-blue-400 mt-1">O(n)</div>
+                    </div>
+                    <div class="bg-canvas border border-slate-800 rounded-xl p-4">
+                        <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Space Complexity</div>
+                        <div id="analogySpace" class="text-xl font-mono font-bold text-amber-400 mt-1">O(n)</div>
+                    </div>
+                </div>
+
+                <div class="bg-canvas/70 border border-slate-800 rounded-xl p-5">
+                    <h2 class="text-sm font-semibold text-white mb-3 uppercase tracking-wider">How It Works Step-by-Step</h2>
+                    <ul id="analogyStepsList" class="space-y-2.5 text-sm text-slate-300"></ul>
+                </div>
+
+                <div class="mt-6 flex justify-end">
+                    <button id="btnBackToVisualizer" type="button"
+                        class="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition">
+                        Launch Interactive Visualizer &rarr;
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISUALIZER SPLIT-SCREEN VIEW -->
+        <section id="visualizerView" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+            <!-- LEFT PANEL: INTERACTIVE JAVA CODE VIEWER -->
+            <div class="lg:col-span-5 bg-surface border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+                <div class="px-4 py-3 border-b border-slate-800 bg-panel/80 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+                        <span id="codeFileName" class="ml-2 font-mono text-xs text-slate-300 font-medium">Solution.java</span>
+                    </div>
+                    <span class="text-[11px] text-slate-400">Hover or click any line for explanation</span>
+                </div>
+
+                <!-- Code Lines Container -->
+                <div id="codeViewer" class="p-3 font-mono text-[13px] leading-6 overflow-x-auto select-text"></div>
+
+                <!-- Line Explanation Bar -->
+                <div class="px-4 py-3 border-t border-slate-800 bg-canvas/80 text-xs text-slate-300 min-h-[52px] flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 font-mono text-[11px] shrink-0">LINE TIP</span>
+                    <span id="lineTooltipText" class="text-slate-300">Hover or click a line of Java code to inspect what it does.</span>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL: LIVE VISUAL STAGE -->
+            <div class="lg:col-span-7 flex flex-col gap-4">
+
+                <!-- 1. Custom Input Controls Bar -->
+                <div class="bg-surface border border-slate-800 rounded-2xl p-4 shadow-lg">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Custom Inputs</span>
+                            <span id="resultSummaryPill" class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                Ready
+                            </span>
+                        </div>
+                        <span id="phaseBadge" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                            Setup
+                        </span>
+                    </div>
+                    <div id="inputControlsContainer" class="flex flex-wrap items-center gap-4"></div>
+                </div>
+
+                <!-- 2. Animated Visual Canvas -->
+                <div class="bg-surface border border-slate-800 rounded-2xl p-5 shadow-lg min-h-[290px] flex flex-col justify-between">
+                    <div id="visualCanvas" class="w-full flex-1 flex flex-col justify-center"></div>
+
+                    <!-- Color Legend -->
+                    <div id="visualLegend" class="mt-5 pt-3 border-t border-slate-800/80 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-slate-400">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-blue-500"></span>Primary Pointer (i / left)</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-amber-500"></span>Secondary Pointer (j / mid)</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-emerald-500"></span>Confirmed Prime / Found</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-rose-500/80"></span>Eliminated / Discarded</span>
+                    </div>
+                </div>
+
+                <!-- 3. Live Variable Watch Panel -->
+                <div class="bg-surface border border-slate-800 rounded-2xl p-4 shadow-lg">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Live Variable Watch</div>
+                    <div id="variableWatch" class="flex flex-wrap gap-2.5"></div>
+                </div>
+
+                <!-- 4. Plain-English Narrator Card -->
+                <div class="bg-gradient-to-r from-blue-950/50 via-surface to-surface border border-blue-500/30 rounded-2xl p-4 shadow-lg">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="text-[11px] uppercase tracking-wider font-semibold text-blue-400 mb-0.5">Step Narrator</div>
+                            <p id="narrationText" class="text-sm sm:text-[15px] text-slate-100 leading-relaxed">Loading trace...</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== SQL HISTORY SLIDE-OVER DRAWER ==================== -->
+    <aside id="historyDrawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-surface border-l border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-panel">
+            <div>
+                <h2 class="text-base font-bold text-white">SQL Execution History</h2>
+                <p class="text-xs text-slate-400">Saved runs stored in your SQL database</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btnClearHistory" type="button"
+                    class="px-2.5 py-1.5 rounded-lg text-xs text-rose-300 hover:bg-rose-500/15 border border-rose-500/30 transition">
+                    Clear All
+                </button>
+                <button id="btnCloseHistory" type="button"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition" aria-label="Close History">
+                    &#10005;
+                </button>
+            </div>
+        </div>
+        <div id="historyList" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+    </aside>
+    <div id="historyBackdrop" class="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm hidden"></div>
+
+    <!-- ==================== BOTTOM VIDEO-STYLE PLAYBACK BAR ==================== -->
+    <footer class="fixed bottom-0 inset-x-0 z-30 border-t border-slate-800 bg-canvas/95 backdrop-blur-md">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-center gap-3 sm:gap-5">
+
+            <!-- Transport Controls -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btnReset" type="button" title="Reset (R)"
+                    class="p-2 rounded-lg bg-surface border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-white transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                </button>
+                <button id="btnPrev" type="button" title="Previous Step (Left Arrow)"
+                    class="p-2 rounded-lg bg-surface border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-white transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <button id="btnPlayPause" type="button" title="Play / Pause (Space)"
+                    class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold flex items-center gap-1.5 shadow-lg shadow-blue-600/20 transition min-w-[96px] justify-center">
+                    <span id="playPauseIcon">&#9654;</span>
+                    <span id="playPauseLabel">Play</span>
+                </button>
+                <button id="btnNext" type="button" title="Next Step (Right Arrow)"
+                    class="p-2 rounded-lg bg-surface border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-white transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Interactive Scrubber Slider -->
+            <div class="flex-1 w-full flex items-center gap-3">
+                <input id="stepScrubber" type="range" min="0" max="0" value="0"
+                    class="w-full accent-blue-500 cursor-pointer" />
+                <span id="stepCounter" class="font-mono text-xs text-slate-300 whitespace-nowrap min-w-[92px] text-right">
+                    Step 1 / 1
+                </span>
+            </div>
+
+            <!-- Speed Selector + Keyboard Hint -->
+            <div class="flex items-center gap-3 shrink-0">
+                <div class="inline-flex rounded-lg bg-surface border border-slate-800 p-0.5 text-xs font-mono">
+                    <button type="button" data-speed="0.5" class="speed-btn px-2 py-1 rounded text-slate-400 hover:text-white">0.5x</button>
+                    <button type="button" data-speed="1" class="speed-btn px-2 py-1 rounded bg-blue-600 text-white">1x</button>
+                    <button type="button" data-speed="1.5" class="speed-btn px-2 py-1 rounded text-slate-400 hover:text-white">1.5x</button>
+                    <button type="button" data-speed="2" class="speed-btn px-2 py-1 rounded text-slate-400 hover:text-white">2x</button>
+                </div>
+                <div class="hidden xl:flex items-center gap-1 text-[11px] text-slate-500 font-mono">
+                    <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">Space</kbd>
+                    <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">&larr;</kbd>
+                    <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">&rarr;</kbd>
+                    <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">R</kbd>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== SEPARATE MODULAR JS FILES (NO TYPESCRIPT) ==================== -->
+    <script src="js/fallback-data.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/code-viewer.js"></script>
+    <script src="js/visualizers.js"></script>
+    <script src="js/controls.js"></script>
+    <script src="js/history.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
